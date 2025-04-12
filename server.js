@@ -329,6 +329,7 @@ socket.on("quitRoom", () => {
     if (!room || !room.gameActive) return socket.emit("selectionFail", { reason: "Game not active" });
     const player = room.players.get(socket.id);
     if (!player || !player.isActive) return socket.emit("selectionFail", { reason: "Player not active" });
+  
     let sum = 0;
     let validCells = [];
     for (let cell of data.cells) {
@@ -338,6 +339,7 @@ socket.on("quitRoom", () => {
         validCells.push({ row, col });
       }
     }
+  
     if (sum === 10 && validCells.length > 0) {
       validCells.forEach(({ row, col }) => { room.grid[row][col] = 0; });
       const now = Date.now();
@@ -347,15 +349,18 @@ socket.on("quitRoom", () => {
       else if (!isCombo) comboData.level = 1;
       comboData.lastSelection = now;
       room.playerCombos.set(socket.id, comboData);
+  
       const length = validCells.length;
       const score = calculateScore(length, comboData.level);
       player.score += score;
+  
       io.to(room.code).emit("selectionSuccess", {
         removed: validCells,
         playerId: socket.id,
         newScore: player.score,
         comboLevel: comboData.level
       });
+  
       io.to(room.code).emit("gameState", {
         grid: room.grid,
         players: Array.from(room.players.values()).map(p => ({
@@ -365,9 +370,8 @@ socket.on("quitRoom", () => {
         playerCombos: Object.fromEntries(room.playerCombos)
       });
     } else {
+      // Reset combo on failure
       room.playerCombos.set(socket.id, { level: 1, lastSelection: 0 });
-    
-      // Emit both selectionFail and gameState to ensure client is in sync
       socket.emit("selectionFail", { reason: "Invalid selection" });
       socket.emit("gameState", {
         grid: room.grid,
