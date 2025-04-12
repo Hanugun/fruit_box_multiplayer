@@ -2,9 +2,12 @@
 <html>
 <head>
   <title>Pick Together - Multiplayer Game</title>
-  <meta name="description" content="Play Pick Together, a fun multiplayer game with friends!">
+  <meta name="description" content="Play Pick Together, a fun multiplayer apple picking game with friends! Compete for high scores and master combo techniques.">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="keywords" content="multiplayer game, online puzzle, friends game, apple picking game, competitive puzzle">
+  <meta name="author" content="Hanugun Games">
+  <link rel="icon" type="image/png" href="favicon.png">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chewy&family=Fredoka+One&family=Luckiest+Guy&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="preload" href="fonts/rajdhani.woff2" as="font" type="font/woff2" crossorigin>
@@ -13,19 +16,58 @@
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2377776881137719"
      crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "GameApplication",
+      "name": "Pick Together",
+      "url": "https://picktogether.life",
+      "description": "Multiplayer pick sum of 10 puzzle game",
+      "operatingSystem": "Web Browser",
+      "applicationCategory": "Game",
+    }
+    </script>
 </head>
 <body class="valorant-theme">
+  <div id="loadingSpinner" class="spinner">
+      <div class="double-bounce1"></div>
+      <div class="double-bounce2"></div>
+  </div>
+  <div class="ad-container top-banner">
+    <!-- Sample responsive ad unit (replace data-ad-slot with your own) -->
+    <ins class="adsbygoogle"
+         style="display:block"
+         data-ad-client="ca-pub-2377776881137719"
+         data-ad-slot="1234567890"
+         data-ad-format="auto"
+         data-full-width-responsive="true"></ins>
+    <script>
+      (adsbygoogle = window.adsbygoogle || []).push({});
+    </script>
+  </div>
 
-  <!-- Left Ad -->
+  <!-- Left Ad (Desktop only) -->
   <div id="adsenseLeft" class="adsense-side adsense-left">
-    <p>[Ad Placeholder — Left]</p>
+    <ins class="adsbygoogle"
+         style="display:block; width:120px; height:600px;"
+         data-ad-client="ca-pub-2377776881137719"
+         data-ad-slot="1111111111"></ins>
+    <script>
+      (adsbygoogle = window.adsbygoogle || []).push({});
+    </script>
   </div>
 
-  <!-- Right Ad -->
+  <!-- Right Ad (Desktop only) -->
   <div id="adsenseRight" class="adsense-side adsense-right">
-    <p>[Ad Placeholder — Right]</p>
+    <ins class="adsbygoogle"
+         style="display:block; width:120px; height:600px;"
+         data-ad-client="ca-pub-2377776881137719"
+         data-ad-slot="2222222222"></ins>
+    <script>
+      (adsbygoogle = window.adsbygoogle || []).push({});
+    </script>
   </div>
-
+    
   <div id="initialModal" class="modal" style="display: flex;">
     <div class="modal-content">
       <button id="createRoomBtn" class="modal-btn">Create Room</button>
@@ -78,7 +120,7 @@
   </div>
   <div id="settingsModal" class="modal">
     <div class="modal-content">
-      <button class="back-button" id="closeSettingsBtn">
+      <button class="back-button" id="backFromSettings">
         <span class="material-icons">arrow_back</span>
       </button>
       <h2>Game Settings</h2>
@@ -152,8 +194,10 @@
       </div>
 
       <!-- Bottom Ad -->
-      <div id="adsenseBottom" class="adsense-box">
-        <p>[Ad Placeholder — Bottom Banner]</p>
+      <div id="adsenseBottom" class="ad-container bottom-banner">
+        <script>
+          (adsbygoogle = window.adsbygoogle || []).push({});
+        </script>
       </div>
     </div>
     <div id="gameOverModal" class="modal">
@@ -163,11 +207,68 @@
       </div>
     </div>
   </div>
+<!-- About Section: Real text describing your game -->
+<section id="aboutGame" class="about-section">
+  <h2>About Pick Together</h2>
+  <p>
+    <strong>Pick Together</strong> is a fun, interactive puzzle game that challenges your reflexes 
+    and your ability to sum up numbers quickly. You’ll find a board of red circles each containing 
+    a digit from 1–9. Your job is to pick circles whose total equals exactly 10!
+  </p>
+  <p>
+    We created this game for puzzle enthusiasts who love a fast-paced challenge. Play solo or 
+    jump into a multiplayer lobby with friends to compete for the highest combo chain and the 
+    ultimate bragging rights! 
+  </p>
+</section>
 
   <!-- Buy Me a Coffee Button -->
   <a href="https://www.buymeacoffee.com/hanugun" target="_blank" id="bmc-button">☕ Buy Me a Coffee</a>
+  <button id="rulesButton" class="rules-button">Game Rules</button>
 
+<div id="rulesModal" class="modal">
+  <div class="modal-content">
+    <button class="back-button" id="closeRulesBtn">
+      <span class="material-icons">close</span>
+    </button>
+    <h2>How to Play</h2>
+    <p>
+      You have a board filled with numbers inside red circles.<br><br>
+      Your goal is to select boxes with your cursor (or finger) such that the sum of numbers inside each box equals <strong>10</strong>. You get points for each circle matched, and these circles disappear, making room for new ones.<br><br>
+      There's also a combo system—making consecutive successful matches grants bonus points!
+    </p>
+    <h3>Score Calculation</h3>
+    <pre>
+Score = Number of Circles Selected + Combo Bonus
+
+Combo Bonuses:
+x2 → +1 point
+x3 → +2 points
+x4 → +3 points
+x5 → +4 points
+    </pre>
+  </div>
+</div>
+  <footer class="site-footer">
+    <div class="footer-content">
+      <nav class="footer-nav">
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
+        <a href="/about">About Us</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <p class="copyright">&copy; 2023 Pick Together. All rights reserved.</p>
+    </div>
+  </footer>
   <script src="/socket.io/socket.io.js"></script>
   <script src="client.js"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SZ4EZN3QW7"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  
+    gtag('config', 'G-SZ4EZN3QW7');
+  </script>
 </body>
 </html>

@@ -1,4 +1,8 @@
-
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%; /* so flex grow can work properly */
+}
 @font-face {
   font-family: 'Rajdhani';
   src: url('/fonts/rajdhani.woff2') format('woff2');
@@ -12,11 +16,98 @@ body.valorant-theme {
   background-color: #0F1923;
   color: #ECE8E1;
   display: flex;
-  justify-content: center;
-  align-items: center;
+  flex-direction: column; 
+  /* justify-content: flex-start; */
+  /* align-items: center; */
   min-height: 100vh;
 }
+#frame {
+  flex-grow: 1; /* pushes footer down */
+  display: flex;
+  flex-direction: column;
+}
+.site-footer {
+  width: 100%;
+  background: #14181F; /* consistent with the rest of your app */
+  color: #ECE8E1;
+  text-align: center;
+  padding: 1rem;
+  box-sizing: border-box;
+  border-top: 2px solid #FF4655; /* a red accent line */
+  z-index: 1000; /* ensures it stays above other content */
+}
 
+/* Footer content wrapper */
+.site-footer .footer-content {
+  display: flex;
+  flex-direction: column;    /* stack items vertically on smaller screens */
+  align-items: center;
+  gap: 0.75rem;             /* a bit of spacing between elements */
+}
+
+/* Footer nav links (Privacy, Terms, etc.) */
+.footer-nav {
+  display: flex;
+  gap: 1rem; /* space out links horizontally */
+  flex-wrap: wrap; /* allows wrapping on smaller screens */
+  justify-content: center;
+  margin-bottom: 0.5rem; /* spacing below nav */
+}
+
+.footer-nav a {
+  color: #ECE8E1;
+  text-decoration: none;
+  font-weight: bold;
+  transition: color 0.2s ease;
+}
+
+.footer-nav a:hover {
+  color: #FF4655; /* Valorant red on hover */
+}
+
+/* Optional: smaller text for copyright */
+.site-footer p {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.8; /* Slightly faded text, optional */
+}
+/* Rules button styling */
+.rules-button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2000;
+  background-color: #FF4655;
+  color: #fff;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: bold;
+  font-size: 1rem;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.2s;
+}
+
+.rules-button:hover {
+  transform: scale(1.05);
+}
+/* Close button positioning in modal */
+#closeRulesBtn {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  color: #FF4655;
+}
+
+.modal-content pre {
+  text-align: left;
+  background: #2A2E35;
+  padding: 0.7rem;
+  border-radius: 6px;
+  color: #ECE8E1;
+  overflow-x: auto;
+}
 .modal {
   position: fixed;
   top: 0;
@@ -101,7 +192,6 @@ body.valorant-theme {
 .back-button .material-icons {
   font-size: 1.8rem;
 }
-
 /* Add back button to wait overlay */
 #waitOverlay {
   position: absolute;
@@ -145,34 +235,36 @@ body.valorant-theme {
 }
 /* Adjust create/join modals for the back button */
 #createRoomModal .modal-content,
-#joinRoomModal .modal-content {
+#joinRoomModal .modal-content,
+#settingsModal .modal-content,
+#rulesModal .modal-content {
   position: relative;
 }
 
 #createRoomModal h2,
-#joinRoomModal h2 {
+#joinRoomModal h2, 
+#settingsModal h2,
+#rulesModal h2 {
   padding-left: 1.5rem; /* Make space for back button */
 }
 #createRoomModal .modal-content,
 #joinRoomModal .modal-content,
-#lobbyModal .modal-content {
+#lobbyModal .modal-content,
+#settingsModal .modal-content,
+#rulesModal .modal-content {
   position: relative;
   padding-top: 3rem; /* Make space for back button */
 }
-/* Position lobby back button */
-#backFromLobby {
-  position: absolute;
-  left: 1rem;
-  top: 1rem;
-}
-
 /* Adjust room code display to account for back button */
 .room-code-label {
   margin-top: 0.5rem;
 }
 /* Position back buttons in modals */
 #backFromCreate,
-#backFromJoin {
+#backFromJoin,
+#backFromLobby,
+#backFromSettings,
+#closeRulesBtn {
   position: absolute;
   left: 1rem;
   top: 1rem;
@@ -203,7 +295,21 @@ body.valorant-theme {
   transform: scale(1.05);
   box-shadow: 0 0 10px #FF465566;
 }
+.about-section {
+  max-width: 800px;
+  margin: 2rem auto;
+  background: #1A1E24;
+  border: 1px solid #3F444C;
+  border-radius: 6px;
+  padding: 1rem 1.5rem;
+  color: #ECE8E1;
+  line-height: 1.6;
+}
 
+.about-section h2 {
+  color: #FF4655;
+  margin-top: 0;
+}
 #gameContainer {
   position: relative;
   width: 95vw;
@@ -216,7 +322,7 @@ body.valorant-theme {
   padding: 1rem;
   display: none;
   box-sizing: border-box;
-  margin: 1rem auto;
+  margin: 5rem auto;
   user-select: none;
 }
 

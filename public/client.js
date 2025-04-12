@@ -1140,6 +1140,10 @@ document.getElementById('backFromJoin').addEventListener('click', () => {
   document.getElementById('joinRoomModal').style.display = 'none';
   document.getElementById('initialModal').style.display = 'flex';
 });
+document.getElementById('backFromSettings').addEventListener('click', () => {
+  document.getElementById('settingsModal').style.display = 'none';
+  document.getElementById('initialModal').style.display = 'flex';
+});
 function updatePlayerList(players) {
   const list = document.getElementById("playerList");
   list.innerHTML = players
@@ -1394,7 +1398,20 @@ function sendCursorUpdate() {
   });
 }
 
+document.addEventListener('DOMContentLoaded', function() {
+  const rulesBtn = document.getElementById('rulesButton');
+  const rulesModal = document.getElementById('rulesModal');
+  const closeRulesBtn = document.getElementById('closeRulesBtn');
 
+  rulesBtn.onclick = () => rulesModal.style.display = 'flex';
+  closeRulesBtn.onclick = () => rulesModal.style.display = 'none';
+
+  window.onclick = (event) => {
+    if (event.target == rulesModal) {
+      rulesModal.style.display = 'none';
+    }
+  };
+});
 
 // Copy room code functionality
 document.addEventListener("click", function (e) {

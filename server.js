@@ -483,3 +483,9 @@ server.listen(PORT, () => {
 app.get('/ads.txt', (req, res) => {
   res.sendFile(path.join(__dirname, 'ads.txt'));
 });
+app.get('/privacy', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public/privacy.html'));
+});
+app.get('/terms', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public/terms.html'));
+});
