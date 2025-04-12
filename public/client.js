@@ -1,6 +1,9 @@
 const socket = io();
 // Modify the forceGameState handler to properly handle player activation
 let lastServerTime = Date.now();
+let lastKnownServerTime = Date.now(); // Client's estimate of server time
+let localTimeWhenServerTimeWasSet = Date.now(); // Local time when server time was last updated
+const COMBO_DURATION = 3000; // 3 seconds, consistent with server
 socket.on("forceGameState", (data) => {
   if (data.roomCode) {
     currentRoom = data.roomCode;
@@ -184,7 +187,6 @@ let removingApples = [];
 let remoteCursors = {};
 let playerNames = {};
 let nextPlayerNumber = 1;
-let COMBO_DURATION = 3000;
 // Sound effects
 const popSounds = {
   1: new Audio("pop.mp3"),
@@ -298,42 +300,33 @@ function playComboSound(comboLevel) {
 }
 
 function animateComboBar() {
-  const comboBarFill = document.getElementById("comboBar");
-  if (!comboBarFill || currentComboLevel <= 1 || !comboStartTime) {
+  const now = Date.now();
+  const estimatedServerTime = lastKnownServerTime + (now - localTimeWhenServerTimeWasSet);
+  if (!comboStartTime || currentComboLevel <= 1) {
     comboBarFill.style.height = "0%";
     comboBarFill.style.backgroundColor = "#2ecc71";
     return;
   }
-
-  const now = Date.now();
-  const serverNowDiff = now - lastServerTime; // Estimate current server time
-  const adjustedStartTime = comboStartTime + serverNowDiff; // Adjust for latency
-  const elapsed = (now - adjustedStartTime) / COMBO_DURATION;
-
-  const remainingPercent = Math.max(0, 1 - elapsed) * 80;
-
+  const elapsed = (estimatedServerTime - comboStartTime) / COMBO_DURATION;
+  const remainingPercent = Math.max(0, 1 - elapsed) * 80; // 80% max height
   comboBarFill.style.height = `${remainingPercent}%`;
-
+  comboBarFill.style.transition = "height 0.1s linear, background-color 0.2s";
   if (elapsed < 0.33) {
-    comboBarFill.style.backgroundColor = "#2ecc71";
+    comboBarFill.style.backgroundColor = "#2ecc71"; // Green
   } else if (elapsed < 0.66) {
-    comboBarFill.style.backgroundColor = "#f39c12";
+    comboBarFill.style.backgroundColor = "#f39c12"; // Orange
   } else {
-    comboBarFill.style.backgroundColor = "#e74c3c";
+    comboBarFill.style.backgroundColor = "#e74c3c"; // Red
   }
-
   if (remainingPercent > 0) {
     requestAnimationFrame(animateComboBar);
   } else {
     currentComboLevel = 1;
     comboStartTime = null;
     comboBarFill.style.height = "0%";
-    comboBarFill.style.backgroundColor = "#2ecc71";
-    if (socket.id in players) players[socket.id].comboLevel = 1;
     updateScoreboard();
   }
 }
-
 function showComboVisualCue(row, col, comboLevel) {
   const x = offsetX + col * cellSize + cellSize / 2;
   const y = offsetY + row * cellSize - cellSize / 2; // Above selection
@@ -510,7 +503,8 @@ socket.on("gameState", (data) => {
   updateScoreboard();
 
   if (data.serverTime) {
-    lastServerTime = data.serverTime;
+    lastKnownServerTime = data.serverTime;
+    localTimeWhenServerTimeWasSet = Date.now();
   }
   if (socket.id in data.playerCombos) {
     const comboData = data.playerCombos[socket.id];
@@ -520,6 +514,10 @@ socket.on("gameState", (data) => {
   }
 });
 socket.on("selectionSuccess", (data) => {
+  if (data.serverTime) {
+    lastKnownServerTime = data.serverTime;
+    localTimeWhenServerTimeWasSet = Date.now();
+  }
   const { removed, playerId, newScore, comboLevel, serverTime } = data;
   players[playerId].score = newScore;
   if (playerId === socket.id) {
@@ -528,8 +526,8 @@ socket.on("selectionSuccess", (data) => {
     currentComboLevel = comboLevel; // Server-provided level
     comboStartTime = serverTime; // Server-provided time
     lastServerTime = serverTime;
-    playComboSound(comboLevel);
-    showComboVisualCue(removed[0].row, removed[0].col, comboLevel);
+    lastKnownServerTime = serverTime;
+    localTimeWhenServerTimeWasSet = Date.now();
   }
   removed.forEach(({ row, col }) => {
     let oldValue = grid[row][col];
@@ -557,7 +555,8 @@ socket.on("selectionSuccess", (data) => {
 });
 socket.on("selectionFail", (data) => {
   if (data.serverTime) {
-    lastServerTime = data.serverTime;
+    lastKnownServerTime = data.serverTime;
+    localTimeWhenServerTimeWasSet = Date.now();
   }
   if (socket.id in players) {
     players[socket.id].comboLevel = 1;
@@ -1385,27 +1384,19 @@ function drawSelection() {
 
 function finalizeSelection() {
   if (selection.isValid) {
-    const predictedComboLevel = currentComboLevel < 5 ? currentComboLevel + 1 : 5;
-    comboStartTime = Date.now(); // Predict start time
-    currentComboLevel = predictedComboLevel; // Predict new level
-    playComboSound(predictedComboLevel);
-    showComboVisualCue(selection.highlightedCells[0].row, selection.highlightedCells[0].col, predictedComboLevel);
-    animateComboBar(); // Start animation immediately
-
-    socket.emit("selectApples", { cells: selection.highlightedCells }, (response) => {
-      // Server callback with final state
-      if (response.error) {
-        // Revert on failure
-        currentComboLevel = 1;
-        comboStartTime = null;
-        animateComboBar();
-      } else {
-        // Adjust to server state if different
-        currentComboLevel = response.comboLevel;
-        comboStartTime = response.serverTime; // Use server time for accuracy
-        animateComboBar();
-      }
-    });
+    const now = Date.now();
+    const estimatedServerTime = lastKnownServerTime + (now - localTimeWhenServerTimeWasSet);
+    let predictedComboLevel;
+    if (!comboStartTime || (estimatedServerTime - comboStartTime >= COMBO_DURATION)) {
+      predictedComboLevel = 1; // Combo starts or resets
+    } else {
+      predictedComboLevel = currentComboLevel < 5 ? currentComboLevel + 1 : 5; // Cap at 5
+    }
+    playComboSound(predictedComboLevel); // Play sound once
+    if (predictedComboLevel > 1) {
+      showComboVisualCue(selection.highlightedCells[0].row, selection.highlightedCells[0].col, predictedComboLevel);
+    }
+    socket.emit("selectApples", { cells: selection.highlightedCells });
   }
 }
 
@@ -1484,7 +1475,12 @@ document.addEventListener("click", function (e) {
   document.body.removeChild(tempInput);
 });
 
-
+setInterval(() => {
+  socket.emit("ping", Date.now(), (serverTime) => {
+    lastKnownServerTime = serverTime;
+    localTimeWhenServerTimeWasSet = Date.now();
+  });
+}, 10000); // Sync every 10 seconds
 // Initialize
 window.addEventListener("load", () => {
   modals.initial.style.display = "flex";

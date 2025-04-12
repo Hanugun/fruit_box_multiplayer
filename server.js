@@ -213,7 +213,8 @@ socket.on("requestRejoin", () => {
         })),
         timeLeft: room.timeLeft,
         isSpectator: wasSpectator,
-        playerCombos: Object.fromEntries(room.playerCombos)
+        playerCombos: Object.fromEntries(room.playerCombos),
+        serverTime: Date.now()
       });
       if (wasPlayer) room.players.get(socket.id).isActive = true;
     } else {
@@ -481,7 +482,32 @@ socket.on("quitRoom", () => {
     });
   }
 });
-
+socket.on("ping", (clientTime, callback) => {
+  callback(Date.now());
+});
+room.timer = setInterval(() => {
+  room.timeLeft--;
+  const now = Date.now();
+  room.playerCombos.forEach((comboData, playerId) => {
+    if (now - comboData.lastSelection >= COMBO_DURATION && comboData.level > 1) {
+      room.playerCombos.set(playerId, { level: 1, lastSelection: comboData.lastSelection });
+    }
+  });
+  io.to(room.code).emit("timerUpdate", { timeLeft: room.timeLeft, totalTime: room.timerDuration });
+  io.to(room.code).emit("gameState", {
+    grid: room.grid,
+    players: Array.from(room.players.values()).map(p => ({
+      ...p,
+      comboLevel: room.playerCombos.get(p.id)?.level || 1
+    })),
+    playerCombos: Object.fromEntries(room.playerCombos),
+    serverTime: now
+  });
+  if (room.timeLeft <= 0) {
+    clearInterval(room.timer);
+    endGame(room);
+  }
+}, 1000);
 // Start the server
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
