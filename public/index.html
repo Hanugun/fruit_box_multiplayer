@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SZ4EZN3QW7"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-SZ4EZN3QW7');
+  </script>
   <title>Pick Together - Multiplayer Game</title>
   <meta name="description" content="Play Pick Together, a fun multiplayer apple picking game with friends! Compete for high scores and master combo techniques.">
   <meta charset="utf-8">
@@ -262,13 +271,5 @@ x5 → +4 points
   </footer>
   <script src="/socket.io/socket.io.js"></script>
   <script src="client.js"></script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SZ4EZN3QW7"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-  
-    gtag('config', 'G-SZ4EZN3QW7');
-  </script>
 </body>
 </html>
