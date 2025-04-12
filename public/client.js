@@ -333,6 +333,7 @@ function animateComboBar() {
     updateScoreboard();
   }
 }
+
 function showComboVisualCue(row, col, comboLevel) {
   const x = offsetX + col * cellSize + cellSize / 2;
   const y = offsetY + row * cellSize - cellSize / 2; // Above selection
@@ -524,8 +525,8 @@ socket.on("selectionSuccess", (data) => {
   if (playerId === socket.id) {
     myScore = newScore;
     myScoreElem.textContent = `Your Score: ${myScore}`;
-    currentComboLevel = comboLevel;
-    comboStartTime = serverTime; // Use server time for start
+    currentComboLevel = comboLevel; // Server-provided level
+    comboStartTime = serverTime; // Server-provided time
     lastServerTime = serverTime;
     playComboSound(comboLevel);
     showComboVisualCue(removed[0].row, removed[0].col, comboLevel);
@@ -1384,7 +1385,27 @@ function drawSelection() {
 
 function finalizeSelection() {
   if (selection.isValid) {
-    socket.emit("selectApples", { cells: selection.highlightedCells });
+    const predictedComboLevel = currentComboLevel < 5 ? currentComboLevel + 1 : 5;
+    comboStartTime = Date.now(); // Predict start time
+    currentComboLevel = predictedComboLevel; // Predict new level
+    playComboSound(predictedComboLevel);
+    showComboVisualCue(selection.highlightedCells[0].row, selection.highlightedCells[0].col, predictedComboLevel);
+    animateComboBar(); // Start animation immediately
+
+    socket.emit("selectApples", { cells: selection.highlightedCells }, (response) => {
+      // Server callback with final state
+      if (response.error) {
+        // Revert on failure
+        currentComboLevel = 1;
+        comboStartTime = null;
+        animateComboBar();
+      } else {
+        // Adjust to server state if different
+        currentComboLevel = response.comboLevel;
+        comboStartTime = response.serverTime; // Use server time for accuracy
+        animateComboBar();
+      }
+    });
   }
 }
 

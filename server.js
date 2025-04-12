@@ -276,7 +276,7 @@ socket.on("quitRoom", () => {
       const now = Date.now();
       room.playerCombos.forEach((comboData, playerId) => {
         if (now - comboData.lastSelection >= COMBO_DURATION && comboData.level > 1) {
-          comboData.level = 1; // Reset to 1 when combo expires
+          comboData.level = 1;
           room.playerCombos.set(playerId, { ...comboData, level: 1 });
         }
       });
@@ -342,12 +342,12 @@ socket.on("quitRoom", () => {
   
     if (sum === 10 && validCells.length > 0) {
       validCells.forEach(({ row, col }) => { room.grid[row][col] = 0; });
-      const now = Date.now(); // Server time
+      const now = Date.now();
       let comboData = room.playerCombos.get(socket.id) || { level: 1, lastSelection: 0 };
       const isCombo = now - comboData.lastSelection < COMBO_DURATION;
       if (isCombo && comboData.level < 5) comboData.level++;
       else if (!isCombo) comboData.level = 1;
-      comboData.lastSelection = now; // Store server time
+      comboData.lastSelection = now;
       room.playerCombos.set(socket.id, comboData);
   
       const length = validCells.length;
@@ -369,7 +369,7 @@ socket.on("quitRoom", () => {
           comboLevel: room.playerCombos.get(p.id)?.level || 1
         })),
         playerCombos: Object.fromEntries([...room.playerCombos.entries()].map(([id, data]) => [id, { level: data.level, lastSelection: data.lastSelection }])),
-        serverTime: now // Include server time in game state
+        serverTime: now
       });
     } else {
       const now = Date.now();
