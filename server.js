@@ -342,12 +342,12 @@ socket.on("quitRoom", () => {
   
     if (sum === 10 && validCells.length > 0) {
       validCells.forEach(({ row, col }) => { room.grid[row][col] = 0; });
-      const now = Date.now();
+      const now = Date.now(); // Server time
       let comboData = room.playerCombos.get(socket.id) || { level: 1, lastSelection: 0 };
       const isCombo = now - comboData.lastSelection < COMBO_DURATION;
       if (isCombo && comboData.level < 5) comboData.level++;
       else if (!isCombo) comboData.level = 1;
-      comboData.lastSelection = now;
+      comboData.lastSelection = now; // Store server time
       room.playerCombos.set(socket.id, comboData);
   
       const length = validCells.length;
@@ -358,7 +358,8 @@ socket.on("quitRoom", () => {
         removed: validCells,
         playerId: socket.id,
         newScore: player.score,
-        comboLevel: comboData.level
+        comboLevel: comboData.level,
+        serverTime: now // Add server time to sync
       });
   
       io.to(room.code).emit("gameState", {
@@ -367,19 +368,21 @@ socket.on("quitRoom", () => {
           ...p,
           comboLevel: room.playerCombos.get(p.id)?.level || 1
         })),
-        playerCombos: Object.fromEntries(room.playerCombos)
+        playerCombos: Object.fromEntries([...room.playerCombos.entries()].map(([id, data]) => [id, { level: data.level, lastSelection: data.lastSelection }])),
+        serverTime: now // Include server time in game state
       });
     } else {
-      // Reset combo on failure
-      room.playerCombos.set(socket.id, { level: 1, lastSelection: 0 });
-      socket.emit("selectionFail", { reason: "Invalid selection" });
+      const now = Date.now();
+      room.playerCombos.set(socket.id, { level: 1, lastSelection: now });
+      socket.emit("selectionFail", { reason: "Invalid selection", serverTime: now });
       socket.emit("gameState", {
         grid: room.grid,
         players: Array.from(room.players.values()).map(p => ({
           ...p,
           comboLevel: room.playerCombos.get(p.id)?.level || 1
         })),
-        playerCombos: Object.fromEntries(room.playerCombos)
+        playerCombos: Object.fromEntries([...room.playerCombos.entries()].map(([id, data]) => [id, { level: data.level, lastSelection: data.lastSelection }])),
+        serverTime: now
       });
     }
   });

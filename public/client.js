@@ -1,6 +1,6 @@
 const socket = io();
 // Modify the forceGameState handler to properly handle player activation
-
+let lastServerTime = Date.now();
 socket.on("forceGameState", (data) => {
   if (data.roomCode) {
     currentRoom = data.roomCode;
@@ -30,11 +30,13 @@ socket.on("forceGameState", (data) => {
   autoScaleGrid();
   updateScoreboard();
 
-  // Sync combo bar with server data
+  if (data.serverTime) {
+    lastServerTime = data.serverTime;
+  }
   if (socket.id in data.playerCombos) {
     const comboData = data.playerCombos[socket.id];
     currentComboLevel = comboData.level;
-    comboStartTime = comboData.lastSelection ? Date.now() - (Date.now() - comboData.lastSelection) : null;
+    comboStartTime = comboData.lastSelection; // Use server time directly
     animateComboBar();
   } else {
     comboStartTime = null;
@@ -297,40 +299,32 @@ function playComboSound(comboLevel) {
 
 function animateComboBar() {
   const comboBarFill = document.getElementById("comboBar");
-  if (!comboBarFill || currentComboLevel <= 1) {
+  if (!comboBarFill || currentComboLevel <= 1 || !comboStartTime) {
     comboBarFill.style.height = "0%";
     comboBarFill.style.backgroundColor = "#2ecc71";
-    comboStartTime = null;
     return;
   }
 
   const now = Date.now();
-  let elapsed = 0;
+  const serverNowDiff = now - lastServerTime; // Estimate current server time
+  const adjustedStartTime = comboStartTime + serverNowDiff; // Adjust for latency
+  const elapsed = (now - adjustedStartTime) / COMBO_DURATION;
 
-  if (comboStartTime) {
-    elapsed = (now - comboStartTime) / COMBO_DURATION;
-  } else {
-    // If no local start time, assume combo just started (this should rarely happen)
-    comboStartTime = now;
-    elapsed = 0;
-  }
-
-  const remainingPercent = Math.max(0, 1 - elapsed) * 80; // 80% max height for visual appeal
+  const remainingPercent = Math.max(0, 1 - elapsed) * 80;
 
   comboBarFill.style.height = `${remainingPercent}%`;
 
   if (elapsed < 0.33) {
-    comboBarFill.style.backgroundColor = "#2ecc71"; // Green
+    comboBarFill.style.backgroundColor = "#2ecc71";
   } else if (elapsed < 0.66) {
-    comboBarFill.style.backgroundColor = "#f39c12"; // Yellow
+    comboBarFill.style.backgroundColor = "#f39c12";
   } else {
-    comboBarFill.style.backgroundColor = "#e74c3c"; // Red
+    comboBarFill.style.backgroundColor = "#e74c3c";
   }
 
   if (remainingPercent > 0) {
     requestAnimationFrame(animateComboBar);
   } else {
-    // Combo expired naturally
     currentComboLevel = 1;
     comboStartTime = null;
     comboBarFill.style.height = "0%";
@@ -514,22 +508,25 @@ socket.on("gameState", (data) => {
   autoScaleGrid();
   updateScoreboard();
 
-  // Sync combo bar with server data
+  if (data.serverTime) {
+    lastServerTime = data.serverTime;
+  }
   if (socket.id in data.playerCombos) {
     const comboData = data.playerCombos[socket.id];
     currentComboLevel = comboData.level;
-    comboStartTime = comboData.lastSelection ? Date.now() - (Date.now() - comboData.lastSelection) : null;
+    comboStartTime = comboData.lastSelection; // Use server time
     animateComboBar();
   }
 });
 socket.on("selectionSuccess", (data) => {
-  const { removed, playerId, newScore, comboLevel } = data;
+  const { removed, playerId, newScore, comboLevel, serverTime } = data;
   players[playerId].score = newScore;
   if (playerId === socket.id) {
     myScore = newScore;
     myScoreElem.textContent = `Your Score: ${myScore}`;
     currentComboLevel = comboLevel;
-    comboStartTime = Date.now(); // Set to now, server will sync this later
+    comboStartTime = serverTime; // Use server time for start
+    lastServerTime = serverTime;
     playComboSound(comboLevel);
     showComboVisualCue(removed[0].row, removed[0].col, comboLevel);
   }
@@ -555,9 +552,21 @@ socket.on("selectionSuccess", (data) => {
   removed.forEach(({ row, col }) => {
     appleAppearTimes[row][col] = performance.now();
   });
-  animateComboBar(); // Reanimate after success
+  animateComboBar();
 });
 socket.on("selectionFail", (data) => {
+  if (data.serverTime) {
+    lastServerTime = data.serverTime;
+  }
+  if (socket.id in players) {
+    players[socket.id].comboLevel = 1;
+  }
+  currentComboLevel = 1;
+  comboStartTime = null;
+  comboBarFill.style.height = "0%";
+  comboBarFill.style.backgroundColor = "#2ecc71";
+  updateScoreboard();
+
   const comboResetEffect = document.createElement("div");
   comboResetEffect.className = "combo-reset-effect";
   comboResetEffect.style.position = "absolute";
@@ -576,15 +585,6 @@ socket.on("selectionFail", (data) => {
     setTimeout(() => comboResetEffect.remove(), 500);
   }, 100);
 
-  comboStartTime = null;
-  currentComboLevel = 1;
-  comboBarFill.style.height = "0%";
-  comboBarFill.style.backgroundColor = "#2ecc71";
-
-  if (socket.id in players) {
-    players[socket.id].comboLevel = 1;
-  }
-  updateScoreboard();
   animateComboBar();
 });
 let totalTimeFromServer = 120;
